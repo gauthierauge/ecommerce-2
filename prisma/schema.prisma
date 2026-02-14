@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  created
+  paid
+  prepared
+  shipped
+  cancelled
+}
+
+enum PromotionType {
+  PERCENTAGE
+  FIXED
+}
+
+model Product {
+  id        Int      @id @default(autoincrement())
+  name      String
+  price     Int // centimes (I13). 2500 = 25,00€
+  stock     Int // stock physique total
+  createdAt DateTime @default(now())
+
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+  reservations Reservation[]
+}
+
+model Cart {
+  id             Int       @id @default(autoincrement())
+  userId         String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  reminderSentAt DateTime? // null = jamais relancé (I10)
+
+  items  CartItem[]
+  orders Order[]
+}
+
+model CartItem {
+  id        Int @id @default(autoincrement())
+  cartId    Int
+  productId Int
+  quantity  Int // >= 1 (I9)
+
+  cart    Cart    @relation(fields: [cartId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([cartId, productId])
+}
+
+model Order {
+  id        Int         @id @default(autoincrement())
+  cartId    Int         @unique // I11 : un panier = une commande
+  userId    String
+  status    OrderStatus @default(created) // I2
+  total     Int // centimes, après promos (I7 : >= 0)
+  createdAt DateTime    @default(now())
+
+  cart            Cart             @relation(fields: [cartId], references: [id])
+  items           OrderItem[]
+  reservations    Reservation[]
+  orderPromotions OrderPromotion[]
+}
+
+model OrderItem {
+  id        Int @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  quantity  Int // snapshot (I15)
+  unitPrice Int // snapshot prix catalogue (I15, I16), pas une FK
+
+  order   Order   @relation(fields: [orderId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model Reservation {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  quantity  Int
+  expiresAt DateTime // I4, I5. Filtrage F7 : WHERE expiresAt > now
+
+  order   Order   @relation(fields: [orderId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([expiresAt])
+}
+
+model Promotion {
+  id        Int           @id @default(autoincrement())
+  code      String        @unique
+  type      PromotionType // PERCENTAGE ou FIXED
+  value     Int // % (15 = 15%) ou centimes (1000 = 10€). I13
+  validFrom DateTime
+  validUntil DateTime
+  isActive  Boolean       @default(true)
+
+  incompatibleAs PromotionIncompatibility[] @relation("promoA")
+  incompatibleBs PromotionIncompatibility[] @relation("promoB")
+  orderPromotions OrderPromotion[]
+}
+
+model PromotionIncompatibility {
+  id       Int @id @default(autoincrement())
+  promoAId Int
+  promoBId Int
+
+  promoA Promotion @relation("promoA", fields: [promoAId], references: [id])
+  promoB Promotion @relation("promoB", fields: [promoBId], references: [id])
+
+  @@unique([promoAId, promoBId])
+}
+
+model OrderPromotion {
+  id              Int @id @default(autoincrement())
+  orderId         Int
+  promotionId     Int
+  reductionAmount Int // centimes de réduction appliquée (snapshot)
+
+  order     Order     @relation(fields: [orderId], references: [id])
+  promotion Promotion @relation(fields: [promotionId], references: [id])
+}

@@ -1,0 +1,157 @@
+### ===========================
+### E-Commerce API — Test File
+### ===========================
+### Lancer le serveur : npm run dev
+### Utiliser avec VS Code REST Client ou IntelliJ HTTP Client
+
+@baseUrl = http://localhost:3000
+
+### ----- PRODUCTS -----
+
+### 1. Creer un produit
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "name": "T-shirt Bleu",
+  "price": 2500,
+  "stock": 10
+}
+
+### 2. Creer un deuxieme produit
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "name": "Casquette Rouge",
+  "price": 1500,
+  "stock": 5
+}
+
+### 3. Voir un produit (remplacer :id)
+GET {{baseUrl}}/products/1
+
+### ----- CARTS -----
+
+### 4. Creer un panier
+POST {{baseUrl}}/carts
+Content-Type: application/json
+
+{
+  "userId": "user-42"
+}
+
+### 5. Ajouter un article au panier (remplacer :id par l'id du panier)
+POST {{baseUrl}}/carts/1/items
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 2
+}
+
+### 6. Ajouter un deuxieme article
+POST {{baseUrl}}/carts/1/items
+Content-Type: application/json
+
+{
+  "productId": 2,
+  "quantity": 1
+}
+
+### 7. Voir le panier
+GET {{baseUrl}}/carts/1
+
+### ----- ORDERS -----
+
+### 8. Creer une commande (sans promo)
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "cartId": 1
+}
+
+### 9. Creer une commande (avec promos)
+# POST {{baseUrl}}/orders
+# Content-Type: application/json
+#
+# {
+#   "cartId": 1,
+#   "promoCodes": ["SOLDES10"]
+# }
+
+### 10. Payer la commande (remplacer :id)
+POST {{baseUrl}}/orders/1/pay
+
+### 11. Preparer la commande
+POST {{baseUrl}}/orders/1/prepare
+
+### 12. Expedier la commande
+POST {{baseUrl}}/orders/1/ship
+
+### 13. Annuler une commande (doit etre CREATED ou PAID)
+# POST {{baseUrl}}/orders/1/cancel
+
+### ----- EXPIRATION -----
+
+### 14. Verifier les reservations expirees (now auto)
+POST {{baseUrl}}/expiration/check
+Content-Type: application/json
+
+{}
+
+### 15. Verifier les expirations a une date precise
+# POST {{baseUrl}}/expiration/check
+# Content-Type: application/json
+#
+# {
+#   "now": "2026-02-15T12:00:00.000Z"
+# }
+
+### ----- PANIERS ABANDONNES -----
+
+### 16. Detecter les paniers abandonnes (now auto, seuil 24h)
+POST {{baseUrl}}/carts/abandoned/check
+Content-Type: application/json
+
+{}
+
+### 17. Detecter avec parametres custom
+# POST {{baseUrl}}/carts/abandoned/check
+# Content-Type: application/json
+#
+# {
+#   "now": "2026-02-15T12:00:00.000Z",
+#   "thresholdHours": 1
+# }
+
+### ----- ERREURS (pour tester la validation) -----
+
+### 18. Produit sans nom (400)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "name": "",
+  "price": 2500,
+  "stock": 10
+}
+
+### 19. Prix negatif (400)
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+  "name": "Mauvais produit",
+  "price": -100,
+  "stock": 10
+}
+
+### 20. Commande sur panier inexistant (404 ou erreur)
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "cartId": 9999
+}
